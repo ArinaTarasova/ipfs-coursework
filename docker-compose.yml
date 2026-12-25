@@ -1,0 +1,41 @@
+services:
+  ipfs-node-1:
+    build: .
+    container_name: ipfs-node-1
+    command: uvicorn ipfs_node.main:app --host 0.0.0.0 --port 8000
+    environment:
+      IPFS_STORAGE: /data
+      IPFS_PEER: http://ipfs-node-2:8000
+      IPFS_CHUNK_SIZE: 1048576
+    ports:
+      - "8001:8000"
+    volumes:
+      - node1_data:/data
+
+  ipfs-node-2:
+    build: .
+    container_name: ipfs-node-2
+    command: uvicorn ipfs_node.main:app --host 0.0.0.0 --port 8000
+    environment:
+      IPFS_STORAGE: /data
+      IPFS_PEER: http://ipfs-node-1:8000
+      IPFS_CHUNK_SIZE: 1048576
+    ports:
+      - "8002:8000"
+    volumes:
+      - node2_data:/data
+
+  uploader:
+    build: .
+    container_name: uploader
+    command: uvicorn uploader.main:app --host 0.0.0.0 --port 8000
+    environment:
+      IPFS_NODE: http://ipfs-node-1:8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - ipfs-node-1
+
+volumes:
+  node1_data:
+  node2_data:
